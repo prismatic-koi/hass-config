@@ -1,0 +1,70 @@
+# Seasonal package: the lounge heater plug (switch.lounge_heater) is reused for Christmas lights.
+
+input_datetime:
+  xmas_lights_on:
+    name: "Xmas lights on time"
+    has_date: false
+    has_time: true
+    icon: mdi:alarm
+
+  xmas_lights_off:
+    name: "Xmas lights off time"
+    has_date: false
+    has_time: true
+    icon: mdi:alarm
+
+automation:
+  - id: id_xmas_lights_on
+    alias: Xmas Lights on
+    description: Turn on Christmas lights at preset time
+    trigger:
+      - platform: time
+        at: input_datetime.xmas_lights_on
+    action:
+      - service: switch.turn_on
+        target:
+          entity_id: switch.lounge_heater
+      # Attempts 2 and 3 (3 in total)
+      - repeat:
+          sequence:
+            - delay: "00:00:05"
+            - if:
+                - condition: not
+                  conditions:
+                    - condition: state
+                      entity_id: switch.lounge_heater
+                      state: "on"
+              then:
+                - service: switch.turn_on
+                  target:
+                    entity_id: switch.lounge_heater
+          until:
+            - condition: template
+              value_template: >
+                {{ repeat.index >= 2 or is_state('switch.lounge_heater', 'on') }}
+
+  - id: id_xmas_lights_off
+    alias: Xmas Lights off
+    description: Turn off Christmas lights at preset time
+    trigger:
+      - platform: time
+        at: input_datetime.xmas_lights_off
+    action:
+      - service: switch.turn_off
+        target:
+          entity_id: switch.lounge_heater
+      - repeat:
+          sequence:
+            - delay: "00:00:05"
+            - if:
+                - condition: state
+                  entity_id: switch.lounge_heater
+                  state: "on"
+              then:
+                - service: switch.turn_off
+                  target:
+                    entity_id: switch.lounge_heater
+          until:
+            - condition: template
+              value_template: >
+                {{ repeat.index >= 2 or is_state('switch.lounge_heater', 'off') }}
